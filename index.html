@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+</details>
+</section>
+
+
+<div class="footer">Tip: Add to your phone's home screen for quick access.</div>
+</main>
+
+
+<script>
+// --- Storage helpers ---
+// Use ?key=name in the URL to run parallel instances (e.g., page.html?key=work)
+const KEY = new URLSearchParams(location.search).get('key') || 'clicker.blue';
+function load() {
+try { return JSON.parse(localStorage.getItem(KEY)) || { count: 0, taps: [] }; }
+catch { return { count: 0, taps: [] }; }
+}
+function save(state) {
+localStorage.setItem(KEY, JSON.stringify(state));
+}
+
+
+// --- State ---
+let state = load();
+
+
+// --- Rendering ---
+const elCount = document.getElementById('count');
+const elHist = document.getElementById('historyList');
+
+
+function render() {
+elCount.textContent = state.count;
+// Render last 20 taps newest first
+elHist.innerHTML = state.taps.slice(-20).reverse().map(ts => `<li>${formatTime(ts)}</li>`).join('');
+}
+
+
+function formatTime(ts) {
+const d = new Date(ts);
+const now = new Date();
+const sameDay = d.toDateString() === now.toDateString();
+const optsTime = { hour: '2-digit', minute: '2-digit' };
+if (sameDay) return `Today ${d.toLocaleTimeString([], optsTime)}`;
+const opts = { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' };
+return d.toLocaleString([], opts);
+}
+
+
+// --- Actions ---
+function tap(delta) {
+state.count = Math.max(0, (state.count || 0) + delta);
+if (delta > 0) state.taps.push(Date.now());
+if (state.taps.length > 500) state.taps = state.taps.slice(-500); // cap size
+save(state); render();
+}
+
+
+function reset() {
+if (!confirm('Reset counter and clear history?')) return;
+state = { count: 0, taps: [] };
+save(state); render();
+}
+
+
+// --- Wire up buttons ---
+document.getElementById('btnInc').addEventListener('click', () => tap(1), { passive: true });
+document.getElementById('btnDec').addEventListener('click', () => tap(-1), { passive: true });
+document.getElementById('btnReset').addEventListener('click', reset, { passive: true });
+
+
+// Prevent iOS double-tap zoom on buttons
+let lastTouch = 0;
+document.addEventListener('touchend', (e) => {
+const now = Date.now();
+if (now - lastTouch <= 300) e.preventDefault();
+lastTouch = now;
+}, { passive: false });
+
+
+// Initial paint
+render();
+</script>
+</body>
+</html>
